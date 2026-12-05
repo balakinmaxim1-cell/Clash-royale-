@@ -1,0 +1,24 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build
+        run: |
+          for z in *.zip; do unzip -q -o "$z"; done
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          curl -sL https://services.gradle.org/distributions/gradle-8.9-bin.zip -o /tmp/g.zip
+          unzip -q /tmp/g.zip -d "$HOME"
+          cd RoyaleCoach
+          JAVA_HOME="$JAVA_HOME_17_X64" "$HOME/gradle-8.9/bin/gradle" assembleDebug --no-daemon
+      - name: Publish APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${{ github.run_number }}" RoyaleCoach/app/build/outputs/apk/debug/app-debug.apk --title "Royale Coach build ${{ github.run_number }}" --notes "Debug build"
